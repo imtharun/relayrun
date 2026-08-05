@@ -16,6 +16,8 @@
 - [x] Docker Compose stack for API, worker, PostgreSQL, Redis, and migrations.
 - [x] Dependency, static-analysis, secret-hygiene, and data-leak release checks.
 - [x] Render hobby Blueprint and GitHub backend CI.
+- [x] Vercel-ready frontend for workflows, executions, credentials, and keys.
+- [x] Encrypted HttpOnly frontend sessions and an allowlisted server proxy.
 
 ## Production hardening — Future
 
@@ -24,4 +26,4 @@
 - [ ] Integrate a managed secret store and encryption-key rotation.
 - [ ] Add OpenTelemetry tracing and alerting dashboards.
 - [ ] Add Slack, email, and GitHub integrations.
-- [ ] Add a frontend for workflow editing and execution inspection.
+- [ ] Add execution-detail and step-output APIs for deeper frontend inspection.

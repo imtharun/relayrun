@@ -1,8 +1,9 @@
 # RelayRun
 
-RelayRun is a modular-monolith workflow automation backend. It accepts JSON
+RelayRun is a modular-monolith workflow automation platform. It accepts JSON
 webhooks, stores events durably, executes configured actions in background
-workers, retries failures, and exposes execution history through REST APIs.
+workers, retries failures, and exposes execution history through REST APIs and
+a Vercel-ready Next.js control room.
 
 The MVP supports:
 
@@ -14,13 +15,14 @@ The MVP supports:
 - Organisation-scoped API keys and encrypted integration credentials.
 - Structured logs, request IDs, Prometheus metrics, and readiness checks.
 - Redacted validation errors and logs that never copy webhook payloads.
+- Responsive workflow, execution, credential, and API-key management UI.
 
 ## Architecture
 
 ```text
 External app -> FastAPI -> PostgreSQL -> Redis -> Dramatiq worker
                     |                         |
-                    +---- execution API <-----+
+Vercel UI -> secure proxy -> execution API <--+
 ```
 
 PostgreSQL is the source of truth. Redis carries job notifications only. The
@@ -214,6 +216,18 @@ steps enter `dead_letter` after the configured attempt limit.
 
 See `docs/decisions/0002-use-postgresql-redis-and-at-least-once-jobs.md`.
 
+## Frontend and Vercel
+
+The Next.js application lives in `frontend/`. It uses an encrypted HttpOnly
+session cookie and a strict same-origin proxy, so the RelayRun management API
+key is never placed in local storage, client JavaScript, or a `NEXT_PUBLIC_*`
+environment variable.
+
+For Vercel, import this repository with Root Directory `frontend`, then set the
+server-only variables `RELAYRUN_API_URL` and `SESSION_SECRET`. Detailed local
+and deployment instructions are in `frontend/README.md`; the security decision
+is recorded in `docs/decisions/0004-use-a-server-side-frontend-session.md`.
+
 ## Verification
 
 ```sh
@@ -236,7 +250,8 @@ uv run python scripts/load_test.py --requests 100 --concurrency 10
   limiter before horizontally scaling the API.
 - HTTP actions intentionally do not follow redirects. DNS rebinding protection
   should be strengthened with network-level egress controls in production.
-- The MVP has REST/Swagger operation only and no frontend.
+- Execution list responses currently summarize an execution; a dedicated
+  step-by-step detail endpoint will support richer debugging views later.
 
 See [SECURITY.md](SECURITY.md) for the security model, reporting guidance, and
 the checks expected before a release.

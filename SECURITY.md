@@ -26,6 +26,10 @@ mitigation. Do not test against deployments or data you do not own.
 - Validation responses omit rejected input, webhook payloads are excluded from
   logs, and HTTP response bodies are not persisted.
 - Metrics and management APIs require an API key.
+- The frontend encrypts API keys into HttpOnly, Secure, SameSite cookies and
+  proxies only an explicit allowlist of management routes.
+- Frontend mutation routes validate their request origin and responses set CSP,
+  anti-framing, MIME-sniffing, referrer, permissions, and HSTS headers.
 
 ## Known boundaries
 
@@ -34,6 +38,10 @@ pinning. The current rate limiter is process-local and must become Redis-backed
 before the API is scaled horizontally. Rotate production secrets through the
 hosting provider; never place them in source control or `NEXT_PUBLIC_*`
 variables.
+
+Frontend secrets are server-only Vercel environment variables. In particular,
+`SESSION_SECRET` and management API keys must never use the `NEXT_PUBLIC_`
+prefix, which would embed them in browser JavaScript.
 
 ## Release checks
 
@@ -47,6 +55,9 @@ uvx bandit -r src/relayrun
 uvx pip-audit --path .venv/lib/python3.12/site-packages --skip-editable
 git diff --check
 ```
+
+For the frontend, also run `pnpm lint`, `pnpm typecheck`, `pnpm test`,
+`pnpm build`, and `pnpm audit --audit-level high` from `frontend/`.
 
 Also review tracked filenames and changed lines for environment files, private
 keys, tokens, and production credentials.
