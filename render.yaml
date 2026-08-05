@@ -1,0 +1,52 @@
+services:
+  # The hobby Blueprint co-locates API and worker in one free web instance.
+  # Upgrade to separate web and worker services before production traffic.
+  - type: web
+    name: relayrun-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerCommand: python -m relayrun.runtime
+    healthCheckPath: /health/ready
+    autoDeployTrigger: checksPass
+    maxShutdownDelaySeconds: 60
+    envVars:
+      - key: RELAYRUN_ENVIRONMENT
+        value: production
+      - key: RELAYRUN_DATABASE_URL
+        fromDatabase:
+          name: relayrun-db
+          property: connectionString
+      - key: RELAYRUN_REDIS_URL
+        fromService:
+          type: keyvalue
+          name: relayrun-redis
+          property: connectionString
+      - key: RELAYRUN_BOOTSTRAP_API_KEY
+        generateValue: true
+      - key: RELAYRUN_ENCRYPTION_KEY
+        generateValue: true
+      - key: RELAYRUN_MAX_REQUEST_SIZE_BYTES
+        value: "1048576"
+      - key: RELAYRUN_WEBHOOK_RATE_LIMIT_PER_MINUTE
+        value: "120"
+      - key: RELAYRUN_ACTION_MAX_ATTEMPTS
+        value: "5"
+      - key: RELAYRUN_OUTBOX_SWEEP_INTERVAL_SECONDS
+        value: "15"
+
+  - type: keyvalue
+    name: relayrun-redis
+    plan: free
+    region: singapore
+    ipAllowList: []
+    maxmemoryPolicy: noeviction
+    persistenceMode: off
+
+databases:
+  - name: relayrun-db
+    plan: free
+    region: singapore
+    databaseName: relayrun
+    user: relayrun
+    ipAllowList: []
