@@ -45,7 +45,14 @@ def run_demo() -> int:
     )
     processes = [
         subprocess.Popen(  # nosec B603 - fixed arguments and resolved executable
-            [_executable("dramatiq"), "relayrun.worker"]
+            [
+                _executable("dramatiq"),
+                "--processes",
+                "1",
+                "--threads",
+                "2",
+                "relayrun.worker",
+            ]
         ),
         subprocess.Popen(  # nosec B603 - fixed arguments and resolved executable
             [
