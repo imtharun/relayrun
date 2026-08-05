@@ -14,8 +14,10 @@ export function isAllowedProxyRoute(path: string[], method: string): boolean {
   if (!allowedMethods) return false;
   if (!resourceId) return allowedMethods.has(method);
   return (
-    collection === "workflows" &&
+    ["executions", "workflows"].includes(collection) &&
     UUID_PATTERN.test(resourceId) &&
-    new Set(["GET", "PUT", "DELETE"]).has(method)
+    (collection === "executions"
+      ? method === "GET"
+      : new Set(["GET", "PUT", "DELETE"]).has(method))
   );
 }

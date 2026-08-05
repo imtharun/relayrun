@@ -28,6 +28,21 @@ export interface Execution {
   created_at: string;
 }
 
+export interface StepExecution {
+  id: string;
+  workflow_step_id: string;
+  status: Execution["status"];
+  attempts: number;
+  output: Record<string, unknown> | null;
+  error: string | null;
+  started_at: string | null;
+  finished_at: string | null;
+}
+
+export interface ExecutionDetail extends Execution {
+  steps: StepExecution[];
+}
+
 export interface Credential {
   id: string;
   name: string;

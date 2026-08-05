@@ -43,6 +43,8 @@ def run_demo() -> int:
                 "0.0.0.0",
                 "--port",
                 port,
+                "--proxy-headers",
+                "--forwarded-allow-ips=*",
             ]
         ),
     ]

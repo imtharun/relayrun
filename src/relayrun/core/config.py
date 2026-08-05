@@ -30,6 +30,7 @@ class Settings(BaseSettings):
     max_request_size_bytes: int = Field(default=1_048_576, ge=1_024)
     webhook_rate_limit_per_minute: int = Field(default=120, ge=1)
     action_max_attempts: int = Field(default=5, ge=1, le=20)
+    outbox_sweep_interval_seconds: int = Field(default=15, ge=0, le=3_600)
 
     @field_validator("database_url", mode="before")
     @classmethod

@@ -87,6 +87,23 @@ class ExecutionResponse(BaseModel):
     created_at: datetime
 
 
+class StepExecutionResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    workflow_step_id: uuid.UUID
+    status: ExecutionStatus
+    attempts: int
+    output: dict[str, Any] | None
+    error: str | None
+    started_at: datetime | None
+    finished_at: datetime | None
+
+
+class ExecutionDetailResponse(ExecutionResponse):
+    steps: list[StepExecutionResponse]
+
+
 class CredentialCreate(BaseModel):
     name: str = Field(min_length=1, max_length=100)
     value: str = Field(min_length=1, max_length=10_000)

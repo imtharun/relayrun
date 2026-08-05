@@ -20,7 +20,7 @@ mitigation. Do not test against deployments or data you do not own.
   are encrypted at rest.
 - Tenant-owned records are filtered by organisation.
 - Webhook signatures use HMAC-SHA256 and constant-time comparison.
-- Request size, rate, retry, and attempt limits are bounded.
+- Request size, distributed Redis rate, retry, and attempt limits are bounded.
 - HTTP actions reject private-network destinations, credentials embedded in
   URLs, redirects, and inline sensitive headers.
 - Validation responses omit rejected input, webhook payloads are excluded from

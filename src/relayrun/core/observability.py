@@ -3,14 +3,16 @@ import json
 import logging
 import time
 import uuid
-from collections import defaultdict, deque
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from typing import Any
 
 # third-party
 from fastapi import Request, Response, status
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
+
+# local
+from relayrun.core.rate_limit import RateLimitUnavailable, WebhookRateLimiter
 
 REQUEST_COUNT = Counter(
     "relayrun_http_requests_total", "HTTP requests", ["method", "path", "status"]
@@ -81,10 +83,9 @@ class RequestSizeMiddleware(BaseHTTPMiddleware):
 
 
 class WebhookRateLimitMiddleware(BaseHTTPMiddleware):
-    def __init__(self, app: Any, requests_per_minute: int) -> None:
+    def __init__(self, app: Any, limiter: WebhookRateLimiter) -> None:
         super().__init__(app)
-        self.requests_per_minute = requests_per_minute
-        self._requests: dict[str, deque[datetime]] = defaultdict(deque)
+        self.limiter = limiter
 
     async def dispatch(
         self, request: Request, call_next: RequestResponseEndpoint
@@ -92,14 +93,12 @@ class WebhookRateLimitMiddleware(BaseHTTPMiddleware):
         if not request.url.path.startswith("/hooks/"):
             return await call_next(request)
         key = request.client.host if request.client else "unknown"
-        now = datetime.now(UTC)
-        cutoff = now - timedelta(minutes=1)
-        entries = self._requests[key]
-        while entries and entries[0] < cutoff:
-            entries.popleft()
-        if len(entries) >= self.requests_per_minute:
+        try:
+            allowed = await self.limiter.allow(key)
+        except RateLimitUnavailable:
+            return Response(status_code=status.HTTP_503_SERVICE_UNAVAILABLE)
+        if not allowed:
             return Response(status_code=status.HTTP_429_TOO_MANY_REQUESTS)
-        entries.append(now)
         return await call_next(request)
 
 

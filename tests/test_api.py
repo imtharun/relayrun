@@ -1,6 +1,7 @@
 # built-in
 import hashlib
 import hmac
+from typing import Any, cast
 
 # third-party
 from fastapi.testclient import TestClient
@@ -94,6 +95,7 @@ def test_webhook_is_idempotent_and_queues_only_one_execution(
     assert duplicate.status_code == 202
     assert duplicate.json()["duplicate"] is True
     assert duplicate.json()["execution_id"] == first.json()["execution_id"]
+    assert len(cast(Any, client.app).state.queued_executions) == 1
 
 
 def test_signed_webhook_rejects_invalid_signature(client: TestClient) -> None:
@@ -144,3 +146,20 @@ def test_api_key_is_returned_once_and_authenticates(client: TestClient) -> None:
         client.get("/api/v1/workflows", headers={"X-API-Key": raw_key}).status_code
         == 200
     )
+
+
+def test_execution_detail_is_tenant_scoped(client: TestClient) -> None:
+    workflow = create_workflow(client)
+    received = client.post(
+        f"/hooks/{workflow['webhook_token']}",
+        headers={"Idempotency-Key": "detail-1"},
+        json={"order_id": 9},
+    )
+
+    detail = client.get(
+        f"/api/v1/executions/{received.json()['execution_id']}",
+        headers=AUTH_HEADERS,
+    )
+
+    assert detail.status_code == 200
+    assert detail.json()["steps"] == []

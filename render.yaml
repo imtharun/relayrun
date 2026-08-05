@@ -32,6 +32,8 @@ services:
         value: "120"
       - key: RELAYRUN_ACTION_MAX_ATTEMPTS
         value: "5"
+      - key: RELAYRUN_OUTBOX_SWEEP_INTERVAL_SECONDS
+        value: "15"
 
   - type: keyvalue
     name: relayrun-redis

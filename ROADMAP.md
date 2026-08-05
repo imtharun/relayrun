@@ -18,12 +18,13 @@
 - [x] Render hobby Blueprint and GitHub backend CI.
 - [x] Vercel-ready frontend for workflows, executions, credentials, and keys.
 - [x] Encrypted HttpOnly frontend sessions and an allowlisted server proxy.
+- [x] Redis-backed distributed webhook rate limiting.
+- [x] PostgreSQL execution outbox with automatic broker-failure recovery.
+- [x] Tenant-scoped execution detail and step-attempt inspection UI.
 
 ## Production hardening — Future
 
-- [ ] Replace the process-local webhook limiter with a distributed limiter.
 - [ ] Add network-layer egress policy and DNS pinning for HTTP actions.
 - [ ] Integrate a managed secret store and encryption-key rotation.
 - [ ] Add OpenTelemetry tracing and alerting dashboards.
 - [ ] Add Slack, email, and GitHub integrations.
-- [ ] Add execution-detail and step-output APIs for deeper frontend inspection.

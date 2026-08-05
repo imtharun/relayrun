@@ -161,6 +161,22 @@ class WorkflowExecution(Base):
     )
 
 
+class ExecutionDispatch(Base):
+    __tablename__ = "execution_dispatches"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    execution_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("workflow_executions.id", ondelete="CASCADE"), unique=True
+    )
+    status: Mapped[str] = mapped_column(String(20), default="pending", index=True)
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    last_error: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), index=True
+    )
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
 class StepExecution(Base):
     __tablename__ = "step_executions"
     __table_args__ = (UniqueConstraint("workflow_execution_id", "workflow_step_id"),)

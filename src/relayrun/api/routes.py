@@ -15,7 +15,9 @@ from relayrun.api.schemas import (
     ApiKeyCreated,
     CredentialCreate,
     CredentialResponse,
+    ExecutionDetailResponse,
     ExecutionResponse,
+    StepExecutionResponse,
     WebhookResponse,
     WorkflowCreate,
     WorkflowResponse,
@@ -24,8 +26,10 @@ from relayrun.api.schemas import (
 from relayrun.core.database import get_session
 from relayrun.core.models import (
     ApiKey,
+    ExecutionDispatch,
     IncomingEvent,
     IntegrationCredential,
+    StepExecution,
     Workflow,
     WorkflowExecution,
 )
@@ -40,13 +44,13 @@ from relayrun.core.security import (
     require_api_key,
     verify_webhook_signature,
 )
+from relayrun.services.outbox import publish_dispatch
 from relayrun.services.workflows import (
     create_workflow,
     get_workflow,
     list_workflows,
     update_workflow,
 )
-from relayrun.worker import enqueue_execution
 
 router = APIRouter()
 
@@ -177,8 +181,19 @@ async def receive_webhook(
         )
         if execution is None:
             raise HTTPException(status_code=500, detail="Execution record is missing")
-        if execution.status.value == "pending":
-            enqueue_execution(execution.id)
+        dispatch = session.scalar(
+            select(ExecutionDispatch).where(
+                ExecutionDispatch.execution_id == execution.id
+            )
+        )
+        if dispatch is not None and dispatch.status == "pending":
+            try:
+                publish_dispatch(session, dispatch)
+            except Exception as exc:
+                raise HTTPException(
+                    status_code=503,
+                    detail="Event stored but worker queue is unavailable",
+                ) from exc
         return WebhookResponse(
             execution_id=execution.id, status=execution.status, duplicate=True
         )
@@ -187,13 +202,16 @@ async def receive_webhook(
     session.flush()
     execution = WorkflowExecution(workflow_id=workflow.id, incoming_event_id=event.id)
     session.add(execution)
+    session.flush()
+    dispatch = ExecutionDispatch(execution_id=execution.id)
+    session.add(dispatch)
     try:
         session.commit()
     except IntegrityError:
         session.rollback()
         raise HTTPException(status_code=409, detail="Duplicate event") from None
     try:
-        enqueue_execution(execution.id)
+        publish_dispatch(session, dispatch)
     except Exception as exc:
         raise HTTPException(
             status_code=503, detail="Event stored but worker queue is unavailable"
@@ -214,6 +232,35 @@ def list_executions(
         .limit(100)
     )
     return list(session.scalars(statement))
+
+
+@router.get("/api/v1/executions/{execution_id}", response_model=ExecutionDetailResponse)
+def get_execution_detail(
+    execution_id: uuid.UUID,
+    auth: AuthContext = Depends(require_api_key),
+    session: Session = Depends(get_session),
+) -> ExecutionDetailResponse:
+    execution = session.scalar(
+        select(WorkflowExecution)
+        .join(Workflow)
+        .where(
+            WorkflowExecution.id == execution_id,
+            Workflow.organisation_id == auth.organisation_id,
+        )
+    )
+    if execution is None:
+        raise HTTPException(status_code=404, detail="Execution not found")
+    steps = list(
+        session.scalars(
+            select(StepExecution).where(
+                StepExecution.workflow_execution_id == execution.id
+            )
+        )
+    )
+    return ExecutionDetailResponse(
+        **ExecutionResponse.model_validate(execution).model_dump(),
+        steps=[StepExecutionResponse.model_validate(step) for step in steps],
+    )
 
 
 @router.post("/api/v1/credentials", response_model=CredentialResponse, status_code=201)

@@ -8,6 +8,7 @@ describe("backend proxy allowlist", () => {
   it("allows only the management routes used by the dashboard", () => {
     expect(isAllowedProxyRoute(["workflows"], "GET")).toBe(true);
     expect(isAllowedProxyRoute(["workflows", WORKFLOW_ID], "PUT")).toBe(true);
+    expect(isAllowedProxyRoute(["executions", WORKFLOW_ID], "GET")).toBe(true);
     expect(isAllowedProxyRoute(["credentials"], "POST")).toBe(true);
   });
 
@@ -15,5 +16,6 @@ describe("backend proxy allowlist", () => {
     expect(isAllowedProxyRoute(["hooks", "token"], "POST")).toBe(false);
     expect(isAllowedProxyRoute(["workflows", "..", "metrics"], "GET")).toBe(false);
     expect(isAllowedProxyRoute(["executions"], "DELETE")).toBe(false);
+    expect(isAllowedProxyRoute(["executions", WORKFLOW_ID], "DELETE")).toBe(false);
   });
 });

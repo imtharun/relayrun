@@ -22,7 +22,8 @@ and are restarted together when the web instance wakes or redeploys.
 - A reviewer can exercise webhook-to-worker behavior without a paid worker.
 - API and worker share CPU and memory, so this does not model independent
   scaling or failure isolation.
-- The service can cold-start after inactivity, the free database expires, and
-  the free broker can lose queued messages after a restart.
-- A production deployment must use separate services and add durable recovery
-  for events committed before queue publication or lost from the broker.
+- The service can cold-start after inactivity and the free database expires.
+  The free broker can lose queued messages after a restart, but pending
+  PostgreSQL outbox dispatches are automatically republished.
+- A production deployment must use separate API and worker services for
+  independent scaling and failure isolation.

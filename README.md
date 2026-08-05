@@ -103,6 +103,7 @@ Copy `.env.example` as a starting point. Settings use the `RELAYRUN_` prefix.
 | `RELAYRUN_MAX_REQUEST_SIZE_BYTES` | `1048576` | Request-size limit |
 | `RELAYRUN_WEBHOOK_RATE_LIMIT_PER_MINUTE` | `120` | Per-process webhook limit |
 | `RELAYRUN_ACTION_MAX_ATTEMPTS` | `5` | Dead-letter threshold |
+| `RELAYRUN_OUTBOX_SWEEP_INTERVAL_SECONDS` | `15` | Retry pending queue publications |
 
 Production must provide new API and Fernet keys. Changing the Fernet key makes
 existing encrypted values unreadable, so manage it through a secret manager.
@@ -200,6 +201,7 @@ memory.
 - `GET|PUT|DELETE /api/v1/workflows/{id}`
 - `POST /hooks/{webhook_token}`
 - `GET /api/v1/executions`
+- `GET /api/v1/executions/{id}`
 - `POST|GET /api/v1/credentials`
 - `POST /api/v1/api-keys`
 
@@ -208,7 +210,10 @@ All `/api/v1` resources are scoped to the authenticated organisation.
 
 ## Delivery and retries
 
-Dramatiq provides at-least-once delivery with exponential backoff. A worker can
+Dramatiq provides at-least-once delivery with exponential backoff. A
+transactional PostgreSQL dispatch record is created with every execution. The
+API publishes it after commit, and a periodic outbox sweep retries any dispatch
+left pending by a Redis failure or process interruption. A worker can
 perform an external side effect and crash before recording success, so exactly
 once is impossible without cooperation from the external system. HTTP targets
 should support their own idempotency key where possible. Permanently failing
@@ -246,12 +251,11 @@ uv run python scripts/load_test.py --requests 100 --concurrency 10
 
 ## Current limitations
 
-- The webhook rate limiter is per API process; use a Redis-backed distributed
-  limiter before horizontally scaling the API.
 - HTTP actions intentionally do not follow redirects. DNS rebinding protection
   should be strengthened with network-level egress controls in production.
-- Execution list responses currently summarize an execution; a dedicated
-  step-by-step detail endpoint will support richer debugging views later.
+- The frontend provides step attempts, outputs, and errors from the execution
+  detail endpoint. Event payload inspection remains intentionally excluded from
+  logs and list responses.
 
 See [SECURITY.md](SECURITY.md) for the security model, reporting guidance, and
 the checks expected before a release.

@@ -35,7 +35,11 @@ def client(
     session_factory: sessionmaker[Session],
     monkeypatch: pytest.MonkeyPatch,
 ) -> Generator[TestClient, None, None]:
-    settings = Settings(environment="test", bootstrap_api_key=SecretStr("test-api-key"))
+    settings = Settings(
+        environment="test",
+        bootstrap_api_key=SecretStr("test-api-key"),
+        outbox_sweep_interval_seconds=0,
+    )
     application = create_app(settings)
 
     def override_session() -> Generator[Session, None, None]:
@@ -43,7 +47,7 @@ def client(
             yield session
 
     queued: list[Any] = []
-    monkeypatch.setattr("relayrun.api.routes.enqueue_execution", queued.append)
+    monkeypatch.setattr("relayrun.services.outbox.enqueue_execution", queued.append)
     application.dependency_overrides[get_session] = override_session
     application.state.queued_executions = queued
     with TestClient(application) as test_client:
