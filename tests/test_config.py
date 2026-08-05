@@ -49,6 +49,18 @@ def test_environment_variables_override_defaults(
     )
 
 
+def test_render_database_url_selects_psycopg_driver(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv(
+        "RELAYRUN_DATABASE_URL",
+        "postgresql://relayrun:secret@render.internal:5432/relayrun",
+    )
+    settings = Settings()
+
+    assert str(settings.database_url).startswith("postgresql+psycopg://")
+
+
 def test_invalid_environment_is_rejected(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

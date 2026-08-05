@@ -72,7 +72,7 @@ def generate_api_key() -> str:
 def _ensure_local_identity(
     session: Session, settings: Settings, supplied_key: str
 ) -> AuthContext | None:
-    if settings.environment == "production" or not secrets.compare_digest(
+    if not secrets.compare_digest(
         supplied_key, settings.bootstrap_api_key.get_secret_value()
     ):
         return None

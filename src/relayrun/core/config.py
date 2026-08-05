@@ -2,7 +2,14 @@
 from typing import Literal
 
 # third-party
-from pydantic import AnyUrl, Field, PostgresDsn, SecretStr, model_validator
+from pydantic import (
+    AnyUrl,
+    Field,
+    PostgresDsn,
+    SecretStr,
+    field_validator,
+    model_validator,
+)
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -23,6 +30,15 @@ class Settings(BaseSettings):
     max_request_size_bytes: int = Field(default=1_048_576, ge=1_024)
     webhook_rate_limit_per_minute: int = Field(default=120, ge=1)
     action_max_attempts: int = Field(default=5, ge=1, le=20)
+
+    @field_validator("database_url", mode="before")
+    @classmethod
+    def select_psycopg_driver(cls, value: object) -> object:
+        # Render provides a generic PostgreSQL URL. SQLAlchemy otherwise selects
+        # psycopg2, while RelayRun intentionally installs psycopg 3.
+        if isinstance(value, str) and value.startswith("postgresql://"):
+            return value.replace("postgresql://", "postgresql+psycopg://", 1)
+        return value
 
     @model_validator(mode="after")
     def reject_development_secrets_in_production(self) -> "Settings":

@@ -1,0 +1,59 @@
+name: Backend CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: relayrun
+          POSTGRES_USER: relayrun
+          POSTGRES_PASSWORD: relayrun_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U relayrun -d relayrun"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      RELAYRUN_DATABASE_URL: postgresql+psycopg://relayrun:relayrun_ci@localhost:5432/relayrun
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Install uv and Python
+        uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
+        with:
+          version: "0.11.32"
+          python-version: "3.12"
+          enable-cache: true
+
+      - name: Install locked dependencies
+        run: uv sync --locked --dev
+
+      - name: Check formatting and lint
+        run: uv run ruff format --check . && uv run ruff check .
+
+      - name: Type check
+        run: uv run mypy src tests
+
+      - name: Run tests
+        run: uv run pytest -q
+
+      - name: Verify migrations
+        run: uv run alembic upgrade head && uv run alembic check
+
+      - name: Build package
+        run: uv build

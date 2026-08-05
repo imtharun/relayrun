@@ -15,6 +15,7 @@
 - [x] Unit, API, worker, failure-boundary, migration, and basic load tests.
 - [x] Docker Compose stack for API, worker, PostgreSQL, Redis, and migrations.
 - [x] Dependency, static-analysis, secret-hygiene, and data-leak release checks.
+- [x] Render hobby Blueprint and GitHub backend CI.
 
 ## Production hardening — Future
 
