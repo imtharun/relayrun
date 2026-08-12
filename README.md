@@ -248,12 +248,3 @@ Run the basic load probe against a running API:
 ```sh
 uv run python scripts/load_test.py --requests 100 --concurrency 10
 ```
-
-## Current limitations
-
-- HTTP actions intentionally do not follow redirects. DNS rebinding protection
-  should be strengthened with network-level egress controls in production.
-- The frontend provides step attempts, outputs, and errors from the execution
-  detail endpoint. Event payload inspection remains intentionally excluded from
-  logs and list responses.
-
