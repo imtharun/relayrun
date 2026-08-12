@@ -257,5 +257,3 @@ uv run python scripts/load_test.py --requests 100 --concurrency 10
   detail endpoint. Event payload inspection remains intentionally excluded from
   logs and list responses.
 
-See [SECURITY.md](SECURITY.md) for the security model, reporting guidance, and
-the checks expected before a release.
