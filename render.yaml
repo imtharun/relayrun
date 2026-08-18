@@ -14,9 +14,7 @@ services:
       - key: RELAYRUN_ENVIRONMENT
         value: production
       - key: RELAYRUN_DATABASE_URL
-        fromDatabase:
-          name: relayrun-db
-          property: connectionString
+        sync: false
       - key: RELAYRUN_REDIS_URL
         fromService:
           type: keyvalue
@@ -42,11 +40,3 @@ services:
     ipAllowList: []
     maxmemoryPolicy: noeviction
     persistenceMode: off
-
-databases:
-  - name: relayrun-db
-    plan: free
-    region: singapore
-    databaseName: relayrun
-    user: relayrun
-    ipAllowList: []

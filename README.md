@@ -112,9 +112,13 @@ existing encrypted values unreadable, so manage it through a secret manager.
 
 The root `render.yaml` is a Blueprint for a portfolio/hobby deployment in
 Singapore. Import the repository as a new Blueprint in Render. It creates a
-free web service, a free Postgres database, and a free Key Value instance. The
-web service runs migrations, the API, and one worker under a small process
-supervisor.
+free web service and a free Key Value instance. The web service runs migrations,
+the API, and one worker under a small process supervisor.
+
+During Blueprint creation, provide `RELAYRUN_DATABASE_URL` using the pooled
+PostgreSQL connection string from Neon, with `sslmode=require` enabled. RelayRun
+normalizes a standard `postgresql://` URL for the Psycopg SQLAlchemy driver, so
+the Neon connection string can be pasted without changing its scheme.
 
 After the first deploy, copy `RELAYRUN_BOOTSTRAP_API_KEY` from the Render service
 environment into your password manager. It is the initial management key and
@@ -123,10 +127,10 @@ generates both this key and the Fernet encryption key; neither is stored in the
 repository.
 
 The free topology is deliberately a demo topology. Render can spin the web
-service down after inactivity, free Postgres expires after 30 days, and free
-Key Value storage is not persistent. Before real production traffic, use a paid
-Postgres plan and a separate paid background worker, then add a durable outbox
-recovery path. See `docs/decisions/0003-use-a-single-service-render-demo.md`.
+service down after inactivity, Neon can suspend idle compute and wake it on the
+next connection, and free Key Value storage is not persistent. Before real
+production traffic, use paid infrastructure and a separate background worker.
+See `docs/decisions/0003-use-a-single-service-render-demo.md`.
 
 ## API workflow
 
